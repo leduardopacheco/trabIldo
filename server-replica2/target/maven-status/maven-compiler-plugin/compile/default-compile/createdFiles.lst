@@ -1,0 +1,5 @@
+com/example/serverreplica2/NodeRole.class
+com/example/serverreplica2/MessageRequest.class
+com/example/serverreplica2/ServerReplica2Application.class
+com/example/serverreplica2/NodeService.class
+com/example/serverreplica2/NodeController.class

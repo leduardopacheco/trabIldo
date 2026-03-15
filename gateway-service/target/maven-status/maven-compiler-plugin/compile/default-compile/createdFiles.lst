@@ -1,0 +1,5 @@
+com/example/gateway/MessageRequest.class
+com/example/gateway/GatewayServiceApplication.class
+com/example/gateway/GatewayController.class
+com/example/gateway/GatewayService.class
+com/example/gateway/NodeInfo.class

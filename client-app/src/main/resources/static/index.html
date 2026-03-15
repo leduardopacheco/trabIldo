@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cliente Distribuído - Dashboard</title>
+  <style>
+    :root { font-family: Inter, Arial, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #e2e8f0; }
+    .container { max-width: 980px; margin: 24px auto; padding: 0 16px; }
+    .card { background: #111827; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    h1, h2 { margin-top: 0; }
+    input, button { border-radius: 8px; border: 1px solid #475569; padding: 10px; }
+    input { width: 70%; background: #0b1220; color: #e2e8f0; }
+    button { background: #22c55e; color: #052e16; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #38bdf8; color: #082f49; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(210px,1fr)); gap: 10px; }
+    .status { padding: 10px; border: 1px solid #334155; border-radius: 8px; background: #020617; }
+    .ok { color: #4ade80; }
+    .down { color: #f87171; }
+    pre { white-space: pre-wrap; background: #020617; border-radius: 8px; padding: 12px; border: 1px solid #334155; }
+    .hint { color: #94a3b8; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Cliente do Sistema Distribuído</h1>
+
+  <div class="card">
+    <h2>Enviar mensagem</h2>
+    <div class="row">
+      <input id="message" type="text" placeholder="Digite uma mensagem" />
+      <button onclick="sendMessage()">Enviar</button>
+      <button class="secondary" onclick="refreshHealth()">Atualizar saúde</button>
+    </div>
+    <p class="hint">Fluxo: Cliente → Gateway → Primária ativa → Réplicas.</p>
+  </div>
+
+  <div class="card">
+    <h2>Saúde do cluster</h2>
+    <div id="healthGrid" class="grid"></div>
+  </div>
+
+  <div class="card">
+    <h2>Resposta / Log</h2>
+    <pre id="output">Aguardando ação...</pre>
+  </div>
+</div>
+
+<script>
+  async function api(path, options = {}) {
+    const response = await fetch(path, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options
+    });
+    const text = await response.text();
+    try { return { ok: response.ok, data: JSON.parse(text) }; }
+    catch { return { ok: response.ok, data: text }; }
+  }
+
+  function statusClass(status) {
+    return status === 'UP' ? 'ok' : 'down';
+  }
+
+  function renderHealth(cluster) {
+    const entries = Object.entries(cluster || {});
+    const html = entries.map(([name, value]) => {
+      const status = value?.status ?? 'DOWN';
+      const role = value?.role ? ` | role: ${value.role}` : '';
+      const primary = value?.primary ? ` | primary: ${value.primary}` : '';
+      return `<div class="status"><strong>${name}</strong><br/><span class="${statusClass(status)}">${status}</span>${role}${primary}</div>`;
+    }).join('');
+    document.getElementById('healthGrid').innerHTML = html || '<div class="status">Sem dados.</div>';
+  }
+
+  function setOutput(data) {
+    document.getElementById('output').textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+  }
+
+  async function refreshHealth() {
+    const result = await api('/api/cluster-health');
+    renderHealth(result.data);
+    setOutput(result.data);
+  }
+
+  async function sendMessage() {
+    const message = document.getElementById('message').value.trim();
+    if (!message) {
+      setOutput({ error: 'Informe uma mensagem.' });
+      return;
+    }
+    const result = await api('/api/send', { method: 'POST', body: JSON.stringify({ message }) });
+    setOutput(result.data);
+    await refreshHealth();
+  }
+
+  refreshHealth();
+</script>
+</body>
+</html>
